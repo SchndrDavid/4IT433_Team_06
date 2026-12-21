@@ -1,0 +1,33 @@
+name: PR Check
+
+on:
+  pull_request:
+    branches: [main, dev]
+    # edited: po změně názvu PR nebo cílové větve se kontroly spustí znovu
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [dev]     # commity z Fabricu jdou rovnou do dev, kontrolují se tajné klíče a zprávy commitů
+
+permissions:
+  contents: read        # checkout kódu
+  pull-requests: read   # seznam commitů PR pro kontrolu zpráv
+
+concurrency:
+  # PR: nový běh zruší starší běh téhož PR. Push: každý push má vlastní skupinu,
+  # aby se žádný push nezrušil a jeho commity zůstaly zkontrolované.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  guild:
+    if: github.event_name == 'pull_request'
+    uses: MrLogEN/4it433-git-guild/.github/workflows/pr_check.yaml@v3
+    with:
+      enforce-pr-title: true           # chybný název PR blokuje, opraví se úpravou názvu
+      enforce-commit-messages: true    # chybná zpráva commitu blokuje, opraví se podle model_vetvi.md
+
+  # Push do dev: jen tajné klíče a zprávy commitů. Vlastní jméno jobu, aby se výsledek
+  # nepletl s kontrolami PR na stejném commitu (povinné kontroly v rulesetu).
+  guild-push:
+    if: github.event_name == 'push'
+    uses: MrLogEN/4it433-git-guild/.github/workflows/pr_check.yaml@v3
