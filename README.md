@@ -174,6 +174,28 @@ Ve zdroji nejsou duplicitní řádky ani duplicitní klíče – deduplikace v S
 
 Pravidla „v budoucnosti“ se porovnávají s časem načtení, takže počty se s dalšími načteními mohou měnit.
 
+## Milník 2 – plán rozšíření datové platformy
+
+### Načtení dat z Azure SQL
+
+Na 22. 12. 2026 je naplánované načtení šesti tabulek ze zdroje
+`DB_AZ_Mirrored_sqdb4it433` do schématu `bronze` v lakehouse `lh_team_06`.
+
+- Přesný čas slotu a odpovědná osoba: doplnit po domluvě týmu.
+- Seznam tabulek a způsob načtení: doplnit po ověření ve Fabricu.
+- Po načtení porovnáme počty řádků a ověříme záznam v `meta.run_log` včetně `watermark_to`.
+- Při použití Copy Jobu spustíme po načtení `nb_bronze_run_log`.
+
+### Migrace Bronze a rozšíření Silver
+
+Devět interních tabulek z Milníku 1 převedeme z `dbo.bronze_<tabulka>`
+do `bronze.<tabulka>` podle standardu guildy. Před úklidem původních
+tabulek ověříme počty řádků a dostupnost dat pro Silver.
+
+Pro rozšíření Silver ověříme, které tabulky, sloupce a vazby potřebujeme
+pro otázky DPP 2b, 4a a 6b. U případných odchylek od standardů guild
+uvedeme, čeho se týkají a proč jsme je zvolili.
+
 ## Práce s Gitem
 
 - Workspace DEV je napojený na větev `dev`, složku `fabric/`. Commity z Fabricu jdou do `dev`.
