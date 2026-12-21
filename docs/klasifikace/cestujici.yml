@@ -1,0 +1,86 @@
+table: bronze.cestujici
+owner: governance
+columns:
+  - name: person_sk
+    classification: personal
+    subtype: direct_identifier
+    description: Technický klíč osoby, stabilní identifikátor osoby v DPP
+    method: hash                     # celé číslo, do HMAC bez úvodních nul (Silver V2 kap. 7.2)
+    domain: passenger
+    target: passenger_key
+
+  - name: person_crm_id
+    classification: personal
+    subtype: direct_identifier
+    description: ID osoby v CRM
+    method: drop
+
+  - name: person_full_name
+    classification: personal
+    subtype: direct_identifier
+    description: Celé jméno (příjmení jméno)
+    method: drop
+
+  - name: person_firstname
+    classification: personal
+    subtype: direct_identifier
+    description: Křestní jméno
+    method: drop
+
+  - name: person_surname
+    classification: personal
+    subtype: direct_identifier
+    description: Příjmení
+    method: drop
+
+  - name: person_birthdate
+    classification: personal
+    subtype: quasi_identifier
+    description: Datum narození
+    method: generalize
+    target: birth_year
+
+  - name: person_registration
+    classification: internal         # hrubý údaj (země), sám osobu neurčuje
+    description: Kód země registrace osoby
+    method: keep
+
+  - name: person_address
+    classification: personal
+    subtype: direct_identifier
+    description: Úplná adresa (ulice, PSČ, obec)
+    method: generalize
+    target: city_district
+
+  - name: document_type
+    classification: internal         # hrubý údaj (ID_CARD, DRIVING_LICENCE), sám osobu neurčuje
+    description: Typ dokladu (ID_CARD, DRIVING_LICENCE)
+    method: keep
+
+  - name: document_id
+    classification: personal
+    subtype: direct_identifier
+    description: Číslo dokladu
+    method: hash
+    domain: document
+    target: document_key
+
+  - name: created_at
+    classification: internal
+    description: Čas vytvoření záznamu ve zdroji (místní čas Prahy, převod do UTC až v Silver)
+    method: keep
+
+  - name: _source
+    classification: internal
+    description: Kód zdroje a tabulka (technický sloupec Bronze)
+    method: keep
+
+  - name: _ingested_at
+    classification: internal
+    description: Čas načtení do Bronze v UTC (text ISO 8601)
+    method: keep
+
+  - name: _run_id
+    classification: internal
+    description: ID běhu, shodné s meta.run_log (technický sloupec Bronze)
+    method: keep
