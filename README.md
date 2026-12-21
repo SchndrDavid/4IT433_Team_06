@@ -37,7 +37,7 @@ Tabulky z milníku 1 jsou zatím v `dbo`, viz [Odchylky od standardu](#odchylky-
 | Zdroj | Notebook | Cíl | Kolikrát | Licence |
 | --- | --- | --- | --- | --- |
 | Fabric SQL `SQL_4IT433` | načteno 9. 11. 2026, převod `nb_bronze_migrace` | `bronze.<tabulka>` | 1× | interní |
-| Azure SQL `sqdb4it433` | `nb_ingest_azure_sql` | `bronze.<tabulka>` | 2× | interní |
+| Azure SQL `sqdb4it433` | `nb_ingest_azure_sql`, 1. načtení 21. 12. 2026 | `bronze.<tabulka>` | 2× | interní |
 | PID GTFS | `nb_ingest_gtfs` | `bronze.gtfs_*` | 2× | [PID](https://pid.cz/o-systemu/opendata/) |
 | PID seznam zastávek | `nb_ingest_pid` | `bronze.pid_stops` | 2× | [PID](https://pid.cz/o-systemu/opendata/) |
 | Open-Meteo | `nb_ingest_openmeteo` | `bronze.openmeteo_hourly` | 1× | [Open-Meteo](https://open-meteo.com/en/licence) |
@@ -48,34 +48,34 @@ Tabulky z milníku 1 jsou zatím v `dbo`, viz [Odchylky od standardu](#odchylky-
 ## Sběr dat a kapacita
 
 - Limit týmu je 5 % denní kapacity. Povolený je jen Python notebook bez Sparku, po práci se session zastavuje.
-- Velké tabulky Azure SQL (`TICKET_SALE`, `APP_EVENT`) se načítají po měsících, každá část jen jednou.
-- Denní sběr z Golemia zajišťuje `nb_daily_collector` v lakehouse `lh_dpp` (v tomto repozitáři zatím není).
+- Azure SQL se načítá jen ve dni, na který je tým zapsaný v rozpisu. `APP_EVENT` šel po třech částech, každá jen jednou.
+- **Denní sběr z Golemia neběží.** Spustili jsme ho začátkem listopadu 2026 (`nb_daily_collector`, lakehouse `lh_dpp`).
+  Kvůli změnám zadání jsme ho zastavili a notebook i lakehouse smazali, nasbíraná data tedy nemáme. Standard Bronze
+  guildy Golemio z práce vyřadil, zadání v4 sběr stále uvádí. Platnost je potřeba potvrdit s vyučujícími.
 
-### Načtení Azure SQL krok za krokem
+### Načtení Azure SQL
 
-Notebook `nb_ingest_azure_sql`, mění se jen buňka parametrů. **Každý krok spusťte jen jednou**, zápis řádky přidává.
+**1. načtení, 21. 12. 2026**, notebook `nb_ingest_azure_sql`, přímo ze `sqdb4it433`. Ve všech bězích `rows_source` = `rows_written`.
 
-1. Kontrola časů: `time_check = "true"`, pro `TICKET_SALE` s `time_column = "UPDATED_AT"` a pro `APP_EVENT`
-   s `time_column = "EVENT_TIMESTAMP"`. Nic nenačte. Potom vraťte `time_check = "false"`.
-2. Malé tabulky: `source_tables = "APP_USER,APP_SESSION,APP_CAMPAIGN,APP_STORE_REVIEW"`, `time_column` prázdné.
-3. `TICKET_SALE` a pak `APP_EVENT` se stejným `time_column` jako v kroku 1, postupně:
+| Tabulka | Část | Řádků | `_run_id` |
+| --- | --- | ---: | --- |
+| `bronze.app_user` | celá | 64226 | `a1f35af7-560b-4f30-a002-60dee32faf15` |
+| `bronze.app_session` | celá | 870258 | `a1f35af7-560b-4f30-a002-60dee32faf15` |
+| `bronze.app_campaign` | celá | 8 | `a1f35af7-560b-4f30-a002-60dee32faf15` |
+| `bronze.app_store_review` | celá | 3152 | `a1f35af7-560b-4f30-a002-60dee32faf15` |
+| `bronze.ticket_sale` | `UPDATED_AT` od 2026-01-01 | 1082706 | `c2685261-8fa7-4e6b-b2b7-05b2b9197dde` |
+| `bronze.ticket_sale` | `UPDATED_AT` prázdné | 1 | `0cb43b50-f8c6-4e4a-a7d0-02e085a33b4e` |
+| `bronze.app_event` | `EVENT_TIMESTAMP` 2026-01-01 až 2026-03-15 | 662809 | `881f6047-98fd-4aff-9820-19fbd6584394` |
+| `bronze.app_event` | `EVENT_TIMESTAMP` 2026-03-15 až 2026-05-25 | 776172 | `b359fb7e-be76-48ea-85b1-e9b77f779353` |
+| `bronze.app_event` | `EVENT_TIMESTAMP` od 2026-05-25 | 916410 | `5ef9f166-2f09-4780-b14a-7be8cd9922b0` |
 
-   | Část | `time_from` | `time_to` |
-   | --- | --- | --- |
-   | 1 | prázdné | `2026-02-01` |
-   | 2 | `2026-02-01` | `2026-03-01` |
-   | 3 | `2026-03-01` | `2026-04-01` |
-   | 4 | `2026-04-01` | `2026-05-01` |
-   | 5 | `2026-05-01` | `2026-06-01` |
-   | 6 | `2026-06-01` | `2026-07-01` |
-   | 7 | `2026-07-01` | `2026-08-01` |
-   | 8 | `2026-08-01` | prázdné |
+Začátek části se počítá, konec ne. Kontrola proti počtům ve zdroji před načtením (`time_check`): `TICKET_SALE` 1082707,
+`APP_EVENT` 2355391, součty částí se shodují. Nejvyšší čas ve zdroji: `UPDATED_AT` 2026-08-08 19:38:06,
+`EVENT_TIMESTAMP` 2026-08-02 00:00:15.
 
-4. Jen když krok 1 našel řádky bez převoditelného času: `time_column`, `time_from` i `time_to` prázdné a
-   `sql_where = "TRY_CONVERT(datetime2, [UPDATED_AT]) IS NULL"` (u `APP_EVENT` sloupec `EVENT_TIMESTAMP`).
-5. V `meta.run_log` mají být všechny běhy `SUCCESS` a součet `rows_written` u tabulky se rovná počtu z kroku 1.
-
-Když část skončí `FAILED`, nejdřív smažte řádky s jejím `_run_id`, teprve pak ji zopakujte.
+**2. načtení** (zatím neproběhlo): malé tabulky celé znovu, u `TICKET_SALE` a `APP_EVENT` jen přírůstek s `time_from` =
+`watermark_to` z `meta.run_log` mínus 3 dny a prázdným `time_to`. Každý běh jen jednou, zápis řádky přidává. Když běh skončí
+`FAILED`, nejdřív se smažou řádky s jeho `_run_id`, teprve pak se opakuje.
 
 ## Tabulky
 
@@ -239,6 +239,7 @@ Zatím nevyplněno.
 ## Volby v rámci standardu
 
 - Azure SQL načítáme notebookem `nb_ingest_azure_sql`, ne Copy jobem: jde po částech a sám zapisuje `meta.run_log`.
+- `APP_SESSION` jsme načetli celou najednou, standard mezi velké tabulky řadí jen `APP_EVENT` a `TICKET_SALE`.
 
 ## Odchylky od standardu
 
@@ -286,13 +287,8 @@ Pořadí spuštění: `nb_bronze_load` → `nb_bronze_check` → `nb_silver`. Po
 
 #### Načtení dat z Azure SQL
 
-Na 22. 12. 2026 je naplánované načtení šesti tabulek ze zdroje
-`DB_AZ_Mirrored_sqdb4it433` do schématu `bronze` v lakehouse `lh_team_06`.
-
-- Přesný čas slotu a odpovědná osoba: doplnit po domluvě týmu.
-- Seznam tabulek a způsob načtení: doplnit po ověření ve Fabricu.
-- Po načtení porovnáme počty řádků a ověříme záznam v `meta.run_log` včetně `watermark_to`.
-- Při použití Copy Jobu spustíme po načtení `nb_bronze_run_log`.
+1. načtení šesti tabulek ze `sqdb4it433` do schématu `bronze` v lakehouse `lh_team_06` proběhlo 21. 12. 2026 (původně
+plánováno na 22. 12.). Výsledky jsou v sekci [Načtení Azure SQL](#načtení-azure-sql).
 
 #### Migrace Bronze a rozšíření Silver
 
