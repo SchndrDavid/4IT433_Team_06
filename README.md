@@ -12,7 +12,8 @@ Rozdělení rolí: zatím nevyplněno.
 
 Zdroje → Python notebooky (bez Sparku) → schéma `bronze` → schéma `silver`, provozní tabulky ve schématu `meta`.
 Pojmenování, technické sloupce a rozsah se řídí [standardy guildy](https://github.com/MrLogEN/4it433-git-guild/tree/main/standards).
-Tabulky z milníku 1 jsou zatím v `dbo`, viz [Odchylky od standardu](#odchylky-od-standardu).
+Všech devět tabulek z Fabric SQL jsme převedli do schématu `bronze`. Notebook `nb_silver` zatím čte
+z `dbo.bronze_*`, viz [Odchylky od standardu](#odchylky-od-standardu).
 
 ### Práce s Gitem
 
@@ -36,7 +37,7 @@ Tabulky z milníku 1 jsou zatím v `dbo`, viz [Odchylky od standardu](#odchylky-
 
 | Zdroj | Notebook | Cíl | Kolikrát | Licence |
 | --- | --- | --- | --- | --- |
-| Fabric SQL `SQL_4IT433` | načteno 9. 11. 2026, převod `nb_bronze_migrace` | `bronze.<tabulka>` | 1× | interní |
+| Fabric SQL `SQL_4IT433` | načteno 9. 11. 2026, převedeno v [`nb_bronze_migrace`](#migrace-fabric-sql) | `bronze.<tabulka>` | 1× | interní |
 | Azure SQL `sqdb4it433` | `nb_ingest_azure_sql`, 1. načtení 21. 12. 2026 | `bronze.<tabulka>` | 2× | interní |
 | PID GTFS | `nb_ingest_gtfs` | `bronze.gtfs_*` | 2× | [PID](https://pid.cz/o-systemu/opendata/) |
 | PID seznam zastávek | `nb_ingest_pid` | `bronze.pid_stops` | 2× | [PID](https://pid.cz/o-systemu/opendata/) |
@@ -81,31 +82,37 @@ Začátek části se počítá, konec ne. Kontrola proti počtům ve zdroji pře
 
 ### Bronze
 
-- **Přesná kopie zdroje:** názvy sloupců, datové typy i hodnoty beze změny, navíc jen `_loaded_at` (čas načtení).
-- **Nástroj (načtení 9. 11. 2026):** PySpark notebook, čtení přes JDBC s tokenem identity, která notebook spouští (žádné heslo v kódu).
-- **Opakované spuštění bez duplicit:** každá tabulka se zapisuje v režimu `overwrite` – při dalším běhu se celá
-  nahradí aktuálním stavem zdroje.
-- Sloupce typu `time` (`INSPECTION_TIME`, `INCIDENT_TIME`) převede JDBC ovladač na timestamp s datem 1970-01-01;
-  čas dne zůstává zachovaný, datum se k němu připojuje až v Silver.
+#### Migrace Fabric SQL
+
+Data z `SQL_4IT433` jsme načetli a ověřili 9. 11. 2026. **Ke zdrojové databázi už nepřistupujeme.**
+Při jednorázové migraci podle [standardu Bronze, kap. 2.3](https://github.com/MrLogEN/4it433-git-guild/blob/main/standards/bronze.md#23-fabric-sql-převod-už-načtených-tabulek)
+pracoval [`nb_bronze_migrace`](fabric/nb_bronze_migrace.Notebook/notebook-content.py) pouze s daty v `lh_team_06`.
+
+1. Notebook načetl původní tabulky `dbo.legacy_bronze_<tabulka>` a před převodem je zálohoval do
+   `Files/raw/fabric_sql/<datum původního načtení>/<tabulka>.parquet`. Zálohy ve `Files` zůstávají.
+2. Do `bronze.<tabulka>` zapsal zdrojové sloupce s názvy malými písmeny. Původní `_loaded_at`
+   převedl na `_ingested_at` (text ISO 8601 v UTC). Čas tak odpovídá původnímu načtení dat.
+   Doplnil `_source = fabric_sql` a společné `_run_id` migračního běhu.
+3. Pro každou tabulku porovnal počet původních řádků s počtem zapsaným pod tímto `_run_id`.
+   Výsledek, čas zahájení (`started_at`), ID běhu (`run_id`) a cestu k záloze (`raw_file_path`)
+   zaznamenal do `meta.run_log`.
 
 #### Kontrola počtů řádků
 
-Počty v Bronze počítá notebook `nb_bronze_check` (kontrolní kód je v repozitáři), výsledek ukládá i do tabulky
-`ops_bronze_count_check`. Výsledek běhu 9. 11. 2026:
+Všech devět tabulek prošlo kontrolou se stavem `SUCCESS`. Počty souhlasí i s kontrolou z 9. 11. 2026.
 
-| Tabulka | Počet ve zdroji | Počet v Bronze | Shoda |
-| --- | ---: | ---: | :---: |
-| CESTUJICI → `bronze_cestujici` | 61964 | 61964 | ✅ |
-| REVIZOR → `bronze_revizor` | 300 | 300 | ✅ |
-| PREPRAVNI_KONTROLA → `bronze_prepravni_kontrola` | 5000 | 5000 | ✅ |
-| POHLEDAVKA → `bronze_pohledavka` | 5000 | 5000 | ✅ |
-| PLATBA → `bronze_platba` | 4582 | 4582 | ✅ |
-| COLLECTION_VYMAHANI → `bronze_collection_vymahani` | 976 | 976 | ✅ |
-| CLAIM_REKLAMACE_POKUTY → `bronze_claim_reklamace_pokuty` | 450 | 450 | ✅ |
-| REFUND → `bronze_refund` | 147 | 147 | ✅ |
-| PODNET_CESTUJICIHO → `bronze_podnet_cestujiciho` | 809 | 809 | ✅ |
-
-Opakované spuštění `nb_bronze_load` tabulky přepíše, počty zůstávají stejné jako ve zdroji (žádné duplicity).
+| Cílová tabulka | Před migrací | Po migraci |
+| --- | ---: | ---: |
+| `bronze.cestujici` | 61 964 | 61 964 |
+| `bronze.revizor` | 300 | 300 |
+| `bronze.prepravni_kontrola` | 5 000 | 5 000 |
+| `bronze.pohledavka` | 5 000 | 5 000 |
+| `bronze.platba` | 4 582 | 4 582 |
+| `bronze.collection_vymahani` | 976 | 976 |
+| `bronze.claim_reklamace_pokuty` | 450 | 450 |
+| `bronze.refund` | 147 | 147 |
+| `bronze.podnet_cestujiciho` | 809 | 809 |
+| **Celkem** | **79 228** | **79 228** |
 
 ### Silver
 
@@ -238,6 +245,9 @@ Zatím nevyplněno.
 
 ## Volby v rámci standardu
 
+- Původní Delta tabulky z Fabric SQL používají `deletionVectors`. V knihovně `deltalake` 1.5.0 je metoda
+  `to_pyarrow_table()` kvůli této funkci odmítla načíst. V `nb_bronze_migrace` proto používáme
+  `QueryBuilder` ze stejné knihovny. Výsledek dotazu převádíme na `pyarrow.Table` pro zálohu a zápis do Bronze.
 - Azure SQL načítáme notebookem `nb_ingest_azure_sql`, ne Copy jobem: jde po částech a sám zapisuje `meta.run_log`.
 - `APP_SESSION` jsme načetli celou najednou, standard mezi velké tabulky řadí jen `APP_EVENT` a `TICKET_SALE`.
 
@@ -245,7 +255,7 @@ Zatím nevyplněno.
 
 | Odchylka | Důvod |
 | --- | --- |
-| Tabulky milníku 1 zůstávají v `dbo` i po převodu do `bronze` | `nb_silver` z nich čte, smažou se až po jeho úpravě |
+| Při migraci jsme ponechali původní tabulky v `dbo` (`drop_old_tables = False`) | `nb_silver` stále čte `dbo.bronze_*` a používá `_loaded_at`. Před úklidem ověříme zálohy i přechod Silver na nové vstupy. |
 | `nb_bronze_migrace` čte `dbo.legacy_bronze_*`, ne `dbo.bronze_*` | `dbo.bronze_*` už technické sloupce mají, převod by je zdvojil |
 | `INSPECTION_TIME` a `INCIDENT_TIME` jsou v Bronze timestamp s datem 1970-01-01, ne text | tak je načetl JDBC ovladač v milníku 1 a zdroj se znovu nečte |
 
@@ -259,12 +269,19 @@ Pull Requesty kontroluje CI guildy (`.github/workflows/pr_check.yaml`). PR do `m
 
 ## Použití AI
 
-Při návrhu notebooků a psaní dokumentace jsme používali AI asistenta (Claude). Kód jsme prošli, spustili ve Fabricu
-a plně za něj odpovídáme.
+Při návrhu notebooků a psaní dokumentace jsme používali Claude. Codex pomohl s diagnostikou chyby
+`DeltaProtocolError`, úpravou čtení v `nb_bronze_migrace` a aktualizací README. Kód jsme prošli,
+spustili ve Fabricu a plně za něj odpovídáme.
 
 ## Milníky
 
 ### Milník 1 – přehled
+
+Původní načtení 9. 11. 2026 proběhlo přes JDBC v PySparku. Ovladač uložil `INSPECTION_TIME` a
+`INCIDENT_TIME` jako timestamp s datem 1970-01-01. Migrace tyto hodnoty zachovala.
+
+Diagram zachycuje historický postup. **PySpark je nyní zakázaný.** Notebooky `nb_bronze_load` a
+`nb_bronze_check` už nespouštíme, protože by znovu přistoupily k Fabric SQL.
 
 ```mermaid
 flowchart LR
@@ -274,16 +291,7 @@ flowchart LR
     silver --- q["silver_dq_quarantine<br/>ops_dq_result"]
 ```
 
-| Notebook          | Co dělá                                                                       |
-| ----------------- | ----------------------------------------------------------------------------- |
-| `nb_bronze_load`  | načte všech 9 tabulek ze zdroje do `bronze_<tabulka>`                         |
-| `nb_bronze_check` | porovná počty řádků zdroj vs. Bronze, výsledek do `ops_bronze_count_check`    |
-| `nb_silver`       | z každé `bronze_*` vytvoří `silver_*`, vyhodnotí pravidla kvality dat         |
-
-Pořadí spuštění: `nb_bronze_load` → `nb_bronze_check` → `nb_silver`. Po doběhnutí se Spark session zastavuje
-(sdílená kapacita).
-
-### Milník 2 – plán rozšíření datové platformy
+### Milník 2 – rozšíření datové platformy
 
 #### Načtení dat z Azure SQL
 
@@ -292,9 +300,8 @@ plánováno na 22. 12.). Výsledky jsou v sekci [Načtení Azure SQL](#načtení
 
 #### Migrace Bronze a rozšíření Silver
 
-Devět interních tabulek z Milníku 1 převedeme z `dbo.bronze_<tabulka>`
-do `bronze.<tabulka>` podle standardu guildy. Před úklidem původních
-tabulek ověříme počty řádků a dostupnost dat pro Silver.
+[Migrace Fabric SQL](#migrace-fabric-sql) je dokončená. Dalším krokem je přepojit `nb_silver` na
+`bronze.<tabulka>` a při časových kontrolách převádět `_ingested_at` z textu na timestamp v UTC.
 
 Pro rozšíření Silver ověříme, které tabulky, sloupce a vazby potřebujeme
 pro otázky DPP 2b, 4a a 6b. U případných odchylek od standardů guild
