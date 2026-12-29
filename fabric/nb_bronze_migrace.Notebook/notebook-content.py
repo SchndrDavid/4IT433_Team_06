@@ -12,12 +12,9 @@
 # MARKDOWN ********************
 
 # # nb_bronze_migrace
-#
 # Převod Fabric SQL, které tým už načetl v jiném tvaru (`dbo.bronze_*`, sloupec `_loaded_at`), do `bronze.<tabulka>`
 # podle Bronze standardu, kap. 2.3. Zdroj se znovu nečte. Spouští se **jednou**, ručně.
-#
 # Pro každou starou tabulku:
-#
 # 1. **Záloha:** uloží ji beze změny jako Parquet do `Files/raw/fabric_sql/<YYYY-MM-DD původního načtení>/<tabulka>.parquet`.
 # 2. **Převod:** zapíše `bronze.<tabulka>`: data beze změny, `_source = fabric_sql`, `_ingested_at` = původní `_loaded_at`
 #    jako text ISO 8601 v UTC, `_run_id` = ID tohoto běhu. Sloupec `_loaded_at` v nové tabulce není.
@@ -25,17 +22,17 @@
 # 3. **Kontrola:** porovná počet řádků staré a nové tabulky a zapíše výsledek do `meta.run_log`.
 # 4. **Úklid:** staré tabulky smaže, **jen když kontrola prošla u všech tabulek** a `drop_old_tables = True`.
 #    Záloha ve `Files` zůstává.
-#
 # **Opakování po chybě:** opravte příčinu a notebook spusťte znovu. Tabulky, které už dřívější běh převedl celé
 # (stejný počet řádků, jedno `_run_id`), se přeskočí a počítají se jako hotové. Prázdná cílová tabulka (po smazání
 # řádků podle `_run_id`) se naplní znovu.
+
 
 # CELL ********************
 
 import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
-from deltalake import DeltaTable
+from deltalake import DeltaTable, QueryBuilder
 
 # METADATA ********************
 
@@ -117,7 +114,10 @@ for old_name in old_tables:
            "started_at": started_at, "status": "FAILED", "schema_changed": False}
     done = False  # tabulku už celou převedl dřívější běh
     try:
-        old = DeltaTable(f"{old_root}/{old_name}", storage_options=common.storage_options()).to_pyarrow_table()
+        # Původní tabulky používají deletionVectors, které to_pyarrow_table() v deltalake 1.5.0 nepodporuje.
+        dt = DeltaTable(f"{old_root}/{old_name}", storage_options=common.storage_options())
+        qb = QueryBuilder().register("legacy_table", dt)
+        old = pa.table(qb.execute("SELECT * FROM legacy_table").read_all())
         log["rows_source"] = old.num_rows
         existing = common.open_table(target)
         if existing is not None:
