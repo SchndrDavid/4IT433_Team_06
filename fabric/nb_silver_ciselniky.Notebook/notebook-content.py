@@ -24,16 +24,13 @@
 # MARKDOWN ********************
 
 # # nb_silver_ciselniky
-#
 # Šestnáct core číselníků `silver.ref_*` (standard Silver, kap. 4.5 a 10) z Bronze.
-#
 # - Kódy a popisy jsou v kódu níže (`REFS`). Zdrojové varianty zápisu (`card`, `Karta`) se převedou na jeden kód.
 #   Porovnává se text bez okrajových mezer a bez ohledu na velikost písmen, výjimky jsou v `aliases`.
 # - `source_values` jsou hodnoty ze zdroje, které patří ke kódu, oddělené středníkem. Ostatní Silver notebooky podle nich
 #   převádějí: rozdělí sloupec podle středníku, rozbalí na řádky a připojí přes oříznutou zdrojovou hodnotu.
 # - Hodnota, která v číselníku není, se vypíše. V cílové tabulce je pak `NULL` a pravidlo `ref_unknown`.
 # - `silver.ref_line` má klíč `line_code` + `transport_mode`, číslo linky je bez úvodních nul (kap. 9.4).
-#
 # Každý běh sestaví číselníky celé znovu, opakované spuštění dá stejný výsledek. Spouští se před ostatními Silver notebooky.
 
 # PARAMETERS CELL ********************
@@ -396,4 +393,3 @@ common.finish(statuses)
 # META   "language": "python",
 # META   "language_group": "jupyter_python"
 # META }
-

@@ -24,23 +24,19 @@
 # MARKDOWN ********************
 
 # # nb_silver_ticket_sale
-#
 # Prodeje jízdenek z `bronze.ticket_sale` (standard Silver, kap. 4.3, 4.4 a 11.4). Vzniknou dvě tabulky:
-#
 # - `silver.ticket_sale`: jeden řádek na `ticket_sale_id`. Stejný prodej bývá v Bronze víckrát, buď jako úplná kopie, nebo
 #   znovu zapsaný s novým `ticket_sale_sk` a časy `created_at` a `updated_at`. Zůstane verze s nejnovějším `updated_at`, při shodě
 #   s nejnovějším načtením. První pozorovaný čas zápisu je zvlášť ve `first_created_at`, počítá se z něj `record_delay_minutes`.
 # - `silver.ticket_sale_status_observation`: jeden stav na prodej a dávku (`batch_id` = `_run_id` z Bronze). Aktuální stav prodeje
 #   má `is_latest = true`. Stav v `silver.ticket_sale` podle standardu není, připojuje se odtud.
-#
 # Postup: čištění textu a převod typů, převod času ze zóny v `meta.sources` do UTC, kódy z `silver.ref_*`, linka ze
 # `silver.ref_line`, pravidla DQ, deduplikace a zápis. Testovací prodeje (`TS_TEST_`) a řádky bez času prodeje jdou do
 # `silver.quarantine_ticket_sale`. Pravidlo `sale_price_unusual` se zatím nevyhodnocuje, chybí k němu potvrzený rozsah cen.
-#
 # Zóna Azure SQL není ověřená: původní časy jsou v `*_raw` a `_tz_verified` je `false` (kap. 3.2).
-#
 # Obě tabulky se sestaví celé znovu ze všech dávek Bronze, protože `first_created_at` potřebuje i nejstarší dávku. Opakované
 # spuštění dá stejný výsledek. Nejdřív musí proběhnout `nb_silver_ciselniky`.
+
 
 # PARAMETERS CELL ********************
 
@@ -290,4 +286,3 @@ finally:
 # META   "language": "python",
 # META   "language_group": "jupyter_python"
 # META }
-
