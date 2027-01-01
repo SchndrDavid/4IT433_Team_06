@@ -136,6 +136,41 @@ Všech devět tabulek prošlo kontrolou se stavem `SUCCESS`. Počty souhlasí i 
 
 ### Silver
 
+#### Číselníky
+
+`nb_silver_ciselniky` sestaví 16 core číselníků `silver.ref_*` a spouští se před ostatními Silver notebooky. Sloupec
+`source_values` obsahuje hodnoty ze zdroje oddělené středníkem, podle nich se převádí na `code`. `silver.ref_line` má 853 linek
+s klíčem `line_code` + `transport_mode`, číslo linky je bez úvodních nul. Linka 119 v GTFS chybí.
+
+V `TICKET_SALE.PAYMENT_METHOD` jsou různé zápisy téhož (`CARD`, `card`, `Karta`). Hodnotu `Mobil` (336 řádků) převádíme na
+`MOBILE_WALLET`: vyskytuje se jen na prodejních místech, kdežto `MOBILE_BILLING` jen u SMS jízdenek.
+
+#### Klíče a deduplikace
+
+Klíče všech interních tabulek v Bronze jsou vyplněné a unikátní (`nb_explore_silver_klice`, 1. 1. 2027), jedinou výjimkou je
+`bronze.ticket_sale`. Tu zpracuje `nb_silver_ticket_sale`:
+
+| | Řádků |
+| --- | ---: |
+| `bronze.ticket_sale` | 1 082 707 |
+| karanténa (testovací prodeje `TS_TEST_` a řádek bez času prodeje) | 46 |
+| sloučené opakované řádky | 6 473 |
+| `silver.ticket_sale` | 1 076 188 |
+
+Z opakovaných řádků je 5 673 úplných kopií. Dalších 800 je stejný prodej zapsaný znovu s jiným `ticket_sale_sk`, `created_at`
+a `updated_at`. Zůstává verze s nejnovějším `updated_at`, první čas zápisu je ve `first_created_at`.
+
+Stav prodeje je v `silver.ticket_sale_status_observation`, aktuální má `is_latest = true`: 1 058 952 úspěšných,
+11 112 stornovaných a 6 124 vrácených.
+
+| Nález v prodejích | Počet | Rozhodnutí |
+| --- | ---: | --- |
+| `record_delay_negative` | 677 | zápis dřív než prodej, `record_delay_minutes` je `NULL` |
+| `record_delay_extreme` | 25 | zpoždění přes 30 dní, řádek zůstává s příznakem |
+| `dst_nonexistent_hour` | 19 | čas v hodině, která 29. 3. 2026 v Praze neexistovala. Převedený čas je `NULL`, původní je v `*_raw` |
+
+Popis níže platí pro původní `nb_silver` z milníku 1.
+
 `nb_silver` přepočítá celý Silver z Bronze při každém běhu – opakovaný běh dá stejný výsledek.
 
 #### Společná pravidla
@@ -269,6 +304,8 @@ Zatím nevyplněno.
   `to_pyarrow_table()` kvůli této funkci odmítla načíst. V `nb_bronze_migrace` proto používáme
   `QueryBuilder` ze stejné knihovny. Výsledek dotazu převádíme na `pyarrow.Table` pro zálohu a zápis do Bronze.
 - Azure SQL načítáme notebookem `nb_ingest_azure_sql`, ne Copy jobem: jde po částech a sám zapisuje `meta.run_log`.
+- `nb_silver_ticket_sale` sestavuje tabulky celé znovu ze všech dávek Bronze, ne přes watermark a MERGE. První pozorovaný čas
+  zápisu potřebuje i nejstarší dávku a výsledek je při opakování stejný.
 - `APP_SESSION` jsme načetli celou najednou, standard mezi velké tabulky řadí jen `APP_EVENT` a `TICKET_SALE`.
 
 ## Odchylky od standardu
@@ -283,6 +320,7 @@ Zatím nevyplněno.
 ## Předpoklady
 
 - Časy v Azure SQL bereme jako `Europe/Prague`, zóna není ověřená (`tz_verified = false` v `meta.sources`).
+  Proti mluví 19 řádků `TICKET_SALE` s časem v hodině, která 29. 3. 2026 v Praze neexistovala. K ověření s vyučujícími.
 
 ## Kontrola
 
