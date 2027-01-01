@@ -222,3 +222,41 @@ except Exception as e:
 # META   "language_group": "jupyter_python"
 # META }
 
+# CELL ********************
+
+print("=== 4. PRODEJE: PODKLAD PRO DEDUPLIKACI ===")
+try:
+    sales = scan("bronze.ticket_sale")
+    show("způsob platby x kanál", counts(sales.select("payment_method", "channel"), ["payment_method", "channel"]))
+    content = [c for c in sales.collect_schema().names() if c not in TECHNICAL]
+    differing = (sales.select(content).unique().filter(pl.len().over("ticket_sale_id") > 1)
+                 .sort("ticket_sale_id", "updated_at").collect())
+    ids = differing.group_by("ticket_sale_id").agg(pl.len().alias("versions"), *[
+        (pl.col(c).n_unique() > 1).alias(c) for c in content if c != "ticket_sale_id"])
+    print(f"\nprodejů s různým obsahem: {ids.height}, verzí na prodej: {sorted(ids['versions'].unique().to_list())}")
+    for column in [c for c in ids.columns if c not in ("ticket_sale_id", "versions")]:
+        if ids[column].sum():
+            print(f"   liší se {column:22}: {ids[column].sum()} prodejů")
+    show("posloupnost stavů podle updated_at", differing.group_by("ticket_sale_id", maintain_order=True).agg(
+        pl.col("transaction_status").fill_null("NULL").str.join(" -> ").alias("statuses"))
+        .group_by("statuses").agg(pl.len().alias("n")).sort("n", descending=True))
+    print("\nukázka 3 prodejů:")
+    for row in differing.head(6).select("ticket_sale_sk", "ticket_sale_id", "transaction_status", "sale_timestamp",
+                                        "created_at", "updated_at").iter_rows():
+        print("  ", row)
+    show("tvar času (číslice jako 9)", counts(sales.select(pl.col("updated_at").str.replace_all(r"[0-9]", "9")),
+                                              ["updated_at"]))
+    show("tvar ticket_sale_id", counts(sales.select(pl.col("ticket_sale_id").str.replace_all(r"[0-9]+", "9")),
+                                       ["ticket_sale_id"]))
+    empty = sales.filter(pl.col("updated_at").is_null()).select("ticket_sale_sk", "ticket_sale_id").collect()
+    print(f"\nřádek bez updated_at: {empty.rows()[:5]}")
+except Exception as e:
+    common.print_error(e, "bronze.ticket_sale")
+
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "jupyter_python"
+# META }
+
