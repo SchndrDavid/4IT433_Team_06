@@ -12,28 +12,22 @@
 # MARKDOWN ********************
 
 # # nb_bronze_run_log
-#
-# Zápis běhu Copy jobu do `meta.run_log` (Bronze standard, kap. 6). Fabric SQL a Azure SQL se načítají Copy jobem,
+# # Zápis běhu Copy jobu do `meta.run_log` (Bronze standard, kap. 6). Fabric SQL a Azure SQL se načítají Copy jobem,
 # který log sám nezapíše. Po každém běhu Copy jobu tým spustí tento notebook ručně a hodnoty opíše z historie běhů
 # Copy jobu (*Run history*). Ke zdroji se notebook nepřipojuje.
-#
-# Za každou tabulku z parametru `rows_source` zapíše jeden řádek:
-#
-# | Sloupec | Odkud |
+# # Za každou tabulku z parametru `rows_source` zapíše jeden řádek:
+# # | Sloupec | Odkud |
 # | --- | --- |
 # | `rows_source` | *Rows read* z výsledku Copy jobu (parametr `rows_source`) |
 # | `rows_written` | počet řádků v `bronze.<tabulka>` s `_run_id` = ID běhu Copy jobu |
 # | `watermark_to` | nejvyšší hodnota sloupce z `watermark_columns` v řádcích běhu, jen velké tabulky Azure SQL |
 # | `status` | `FAILED`, když Copy job selhal; jinak `SUCCESS`, při rozdílu počtů `WARNING` |
-#
-# Sloupec pro `watermark_to` se hledá bez ohledu na velikost písmen (Copy job ukládá názvy velkými písmeny).
+# # Sloupec pro `watermark_to` se hledá bez ohledu na velikost písmen (Copy job ukládá názvy velkými písmeny).
 # Když watermark spočítat nejde (sloupec v tabulce není), úspěšný Copy job nedostane `FAILED`: řádek má stav
 # `WARNING`, prázdné `watermark_to` a v logu typ chyby. Notebook doběhne a tabulky vypíše na konci.
-#
-# Když zápis logu skončí `FAILED` a příčinu opravíte, spusťte notebook znovu se stejným `run_id` **i `started_at`**.
+# # Když zápis logu skončí `FAILED` a příčinu opravíte, spusťte notebook znovu se stejným `run_id` **i `started_at`**.
 # Silver pak bere tabulku jako dokončenou, původní řádek v logu zůstane.
-#
-# `_run_id` v Bronze je audit sloupec Copy jobu „Copy job run ID“, `run_id` musí být tato hodnota.
+# # `_run_id` v Bronze je audit sloupec Copy jobu „Copy job run ID“, `run_id` musí být tato hodnota.
 
 # CELL ********************
 

@@ -12,13 +12,10 @@
 # MARKDOWN ********************
 
 # # nb_bronze_sources
-#
 # Vzor tabulky `meta.sources` (Bronze standard, kap. 6): jeden řádek na zdrojovou tabulku nebo soubor.
 # Tabulku používá Bronze i Silver, Silver z ní čte časovou zónu zdroje.
-#
 # Seznam zdrojů je v kódu níže. Tým ho upraví podle toho, co opravdu načítá, a notebook spustí ručně
 # po každé změně. Notebook tabulku vždy celou přepíše, `meta.sources` je nastavení, ne Bronze data.
-#
 # - Hodnoty `None` s poznámkou `doplňte` tým vyplní sám, guilda je neověřila.
 # - `tz_verified` navíc ke kap. 6 potřebuje Silver (`standards/silver.md`, kap. 3).
 # - Tokeny, hesla ani připojovací řetězce sem nepatří.
