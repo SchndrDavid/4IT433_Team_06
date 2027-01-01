@@ -57,9 +57,8 @@ run_date = ""  # datum běhu YYYY-MM-DD v UTC, prázdné = dnes; u snímků je t
 
 common = globals()["common"]  # funkce z nb_common (%run výše), přes globals() kvůli lintu (ruff F821)
 
-CSU_URL = ""  # TODO: doplňte: URL souboru CSV z otevřených dat ČSÚ.
-              # Na stránce https://csu.gov.cz/produkty/cru_cr
-              # stačí vybrat Otevřená data->Měsíční časové řady->Data(csv)
+# Odkaz z https://csu.gov.cz/produkty/cru_cr: Otevřená data, Měsíční časové řady, Data (CSV)
+CSU_URL = "https://data.csu.gov.cz/opendata/sady/CRU02M/distribuce/csv"
 CSV_DELIMITER = ","
 CSV_ENCODING = "utf-8-sig"
 CSV_COLUMNS = {"REZIDENCE": "rezidence_id"}  # název ve zdroji -> název v Bronze

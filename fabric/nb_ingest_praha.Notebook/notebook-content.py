@@ -18,8 +18,7 @@
 #
 # **Kdy:** 1×. Pipeline `pl_bronze_jednorazove`.
 #
-# **Před prvním spuštěním doplňte `DISTRICTS_URL`** (odkaz na GeoJSON z opendata.praha.eu). S prázdnou adresou se tabulka
-# zapíše do `meta.run_log` jako `FAILED` a nic se nenačte.
+# Po načtení má mít tabulka 57 řádků, jeden na městskou část.
 #
 # Načítá ho `nb_bronze_load` spolu s ostatními zdroji pipeline v jednom běhu (jedna relace, šetření kapacity).
 # Jde spustit i samostatně. Logika ingestu je v `nb_common` (`ingest_files`, `ingest_api`), tady je jen zdroj.
@@ -54,7 +53,11 @@ run_date = ""  # datum běhu YYYY-MM-DD v UTC, prázdné = dnes; u snímků je t
 
 common = globals()["common"]  # funkce z nb_common (%run výše), přes globals() kvůli lintu (ruff F821)
 
-DISTRICTS_URL = ""  # doplňte: URL souboru GeoJSON s hranicemi městských částí
+# Sada "Městské části" (IPR Praha, CC BY 4.0) z katalogu opendata.praha.eu, 57 polygonů ve WGS 84
+DISTRICTS_URL = (
+    "https://mp.iprpraha.cz/arcgis/rest/services/Hosted/MAP_CUR_MAP_MESTSKECASTI_P/FeatureServer/0/query"
+    "?where=1%3D1&outFields=*&outSR=4326&f=geojson"
+)
 
 
 def load_praha(run) -> list:
