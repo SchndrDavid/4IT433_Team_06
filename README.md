@@ -78,6 +78,26 @@ Začátek části se počítá, konec ne. Kontrola proti počtům ve zdroji pře
 `watermark_to` z `meta.run_log` mínus 3 dny a prázdným `time_to`. Každý běh jen jednou, zápis řádky přidává. Když běh skončí
 `FAILED`, nejdřív se smažou řádky s jeho `_run_id`, teprve pak se opakuje.
 
+### Načtení externích zdrojů
+
+Načteno 1. 1. 2027, každý zdroj vlastním notebookem. Všechny běhy skončily `SUCCESS` a `rows_source` = `rows_written`.
+`_run_id` jednotlivých běhů jsou v `meta.run_log`. Kontrola `nb_explore_bronze_check` po načtení: každá tabulka má jednu dávku.
+
+| Tabulka | Řádků |
+| --- | ---: |
+| `bronze.gtfs_agency` | 1 |
+| `bronze.gtfs_routes` | 869 |
+| `bronze.gtfs_route_sub_agencies` | 924 |
+| `bronze.gtfs_stops` | 19810 |
+| `bronze.pid_stops` | 8519 |
+| `bronze.openmeteo_hourly` | 5112 |
+| `bronze.nager_holidays` | 26 |
+| `bronze.csu_accommodation` | 458479 |
+| `bronze.praha_districts` | 57 |
+
+Druhý snímek GTFS a seznamu zastávek PID zatím neproběhl, oba se načtou ve stejný den. Ostatní zdroje se už nenačítají.
+U ČSÚ se mezery v názvech sloupců nahradily podtržítkem a kód země `REZIDENCE` je uložený jako `rezidence_id`.
+
 ## Tabulky
 
 ### Bronze
@@ -257,6 +277,7 @@ Zatím nevyplněno.
 | --- | --- |
 | Při migraci jsme ponechali původní tabulky v `dbo` (`drop_old_tables = False`) | `nb_silver` stále čte `dbo.bronze_*` a používá `_loaded_at`. Před úklidem ověříme zálohy i přechod Silver na nové vstupy. |
 | `nb_bronze_migrace` čte `dbo.legacy_bronze_*`, ne `dbo.bronze_*` | `dbo.bronze_*` už technické sloupce mají, převod by je zdvojil |
+| První snímek GTFS a zastávek PID je až z 1. 1. 2027, ne z doby před 13. 12. 2026 | starší snímky byly v lakehouse `lh_dpp`, který jsme smazali, a zpětně je stáhnout nejde. Změnu jízdních řádů 13. 12. proto historizace nezachytí |
 | `INSPECTION_TIME` a `INCIDENT_TIME` jsou v Bronze timestamp s datem 1970-01-01, ne text | tak je načetl JDBC ovladač v milníku 1 a zdroj se znovu nečte |
 
 ## Předpoklady
