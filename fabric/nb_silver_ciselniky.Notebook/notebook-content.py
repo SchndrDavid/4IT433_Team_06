@@ -76,7 +76,8 @@ REFS = {
             ("MOBILE_WALLET", "Mobilní peněženka", "bezhotovostní"),
             ("MOBILE_BILLING", "Platba přes účet mobilního operátora", "bezhotovostní"),
         ],
-        "aliases": {"KARTA": "CARD", "HOTOVOST": "CASH"},
+        # Mobil: v TICKET_SALE jen na prodejních místech, kde se MOBILE_BILLING (jen SMS) nevyskytuje.
+        "aliases": {"KARTA": "CARD", "HOTOVOST": "CASH", "MOBIL": "MOBILE_WALLET"},
     },
     "silver.ref_payment_channel": {
         "sources": [("bronze.platba", "payment_channel")],
