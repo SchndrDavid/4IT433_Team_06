@@ -125,10 +125,13 @@ rows = [
     source_row("nager", "holidays", "https://date.nager.at/api/v3/PublicHolidays/<rok>/CZ", "bronze.nager_holidays",
                "once", source_timezone="Europe/Prague",
                license_url="https://github.com/nager/Nager.Date/blob/main/LICENSE"),
-    source_row("csu", "accommodation", None, "bronze.csu_accommodation", "once",  # doplňte URL
+    source_row("csu", "accommodation", "https://data.csu.gov.cz/opendata/sady/CRU02M/distribuce/csv",
+               "bronze.csu_accommodation", "once",
                source_timezone="Europe/Prague",
                license_url="https://csu.gov.cz/podminky_pro_vyuzivani_a_dalsi_zverejnovani_statistickych_udaju_csu"),
-    source_row("praha", "districts", None, "bronze.praha_districts", "once",  # doplňte URL
+    source_row("praha", "districts",
+               "https://mp.iprpraha.cz/arcgis/rest/services/Hosted/MAP_CUR_MAP_MESTSKECASTI_P/FeatureServer/0",
+               "bronze.praha_districts", "once",
                source_timezone="Europe/Prague",
                license_url="https://opendata.praha.eu"),
 ]
