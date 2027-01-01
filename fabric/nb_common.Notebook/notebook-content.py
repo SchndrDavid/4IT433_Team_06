@@ -12,20 +12,16 @@
 # MARKDOWN ********************
 
 # # nb_common
-#
-# Sdílené funkce pro Bronze a Silver. Čistý Python bez Sparku. Notebook se nespouští sám, volající notebook
+# # Sdílené funkce pro Bronze a Silver. Čistý Python bez Sparku. Notebook se nespouští sám, volající notebook
 # ho vloží příkazem `%run nb_common` v samostatné buňce hned za buňkou parametrů a pak si funkce převezme:
-#
-# ```python
+# # ```python
 # common = globals()["common"]  # funkce z nb_common, přes globals() kvůli lintu (ruff F821)
 # common.use_lakehouse(lakehouse)
 # ```
-#
-# Buňka s `%run nb_common` smí obsahovat jen tento jeden řádek: žádný další kód, komentář ani jiný magic příkaz.
+# # Buňka s `%run nb_common` smí obsahovat jen tento jeden řádek: žádný další kód, komentář ani jiný magic příkaz.
 # Jinak Fabric skončí chybou `MagicUsageError: %run cannot run with other code or magic commands`.
 # Řádek `common = globals()["common"]` proto patří až do další buňky.
-#
-# | Část | Funkce |
+# # | Část | Funkce |
 # | --- | --- |
 # | Společné | `use_lakehouse`, `start_run`, `log_run`, `count_status`, `safe_error`, `print_error` |
 # | Bronze | `fetch_raw`, `save_file`, `write_bronze`, `csv_to_table`, `json_to_table`, `columns_to_rows`, `count_run_rows`, `run_max` |
@@ -35,8 +31,7 @@
 # | Silver: klíče | `hmac_key`, `pseudonymize` (HMAC), `surrogate_key` (SHA-256), `row_hash` (hash obsahu), `key_part` |
 # | Silver: DQ | `register_dq_rules`, `apply_dq`, `add_flag`, `flag_duplicate_key`, `flag_orphan`, `flag_hist`, `check_volume` |
 # | Silver: zápis | `latest_per_key`, `build_hist` (SCD2), `write_silver`, `get_watermark`, `set_watermark` |
-#
-# Text výjimky se nikam nezapisuje ani nevypisuje, může obsahovat osobní údaj nebo token. Do `meta.run_log` jde jen
+# # Text výjimky se nikam nezapisuje ani nevypisuje, může obsahovat osobní údaj nebo token. Do `meta.run_log` jde jen
 # výstup `safe_error()`: typ chyby, u HTTP stavový kód, u databáze SQLSTATE a funkce, kde chyba vznikla.
 # `print_error()` vypíše do výstupu buňky totéž a řádky tracebacku bez textu výjimky. Notebook pak chybu vyhodí
 # jako `raise RuntimeError(common.safe_error(e)) from None`, aby původní text nevypsal ani Fabric.
@@ -241,8 +236,7 @@ def print_error(e: BaseException, target: str) -> None:
 # MARKDOWN ********************
 
 # ## Bronze: surové soubory a zápis
-#
-# Bronze data neopravuje ani nepřevádí (Bronze kap. 1 a 5). Názvy sloupců jen malými písmeny, znaky, které Delta
+# # Bronze data neopravuje ani nepřevádí (Bronze kap. 1 a 5). Názvy sloupců jen malými písmeny, znaky, které Delta
 # nepovolí, se nahradí podtržítkem. Vnořené objekty JSON zůstávají jako struktura. Zápis je jen append.
 
 # CELL ********************
@@ -467,8 +461,7 @@ def write_bronze(df, target_table: str, source: str, run_id: str, ingested_at: d
 # MARKDOWN ********************
 
 # ## Bronze: ingest podle typu zdroje
-#
-# Jedno volání načte celý zdroj: stáhne nebo přečte data, zapíše je přes `write_bronze` a za každou cílovou tabulku
+# # Jedno volání načte celý zdroj: stáhne nebo přečte data, zapíše je přes `write_bronze` a za každou cílovou tabulku
 # zapíše řádek do `meta.run_log` (i při chybě). Notebook zdroje `nb_ingest_<zdroj>` pak obsahuje jen URL a nastavení.
 # `run` je výsledek `start_run()`: `(run_id, začátek běhu, datum běhu)`. Funkce vrací seznam stavů tabulek,
 # `finish(stavy)` skončí chybou, když některá tabulka selhala.
@@ -591,8 +584,7 @@ def ingest_api(run: tuple, source: str, target_table: str, urls: dict, json_path
 # MARKDOWN ********************
 
 # ## Bronze: SQL zdroje notebookem
-#
-# Standard Bronze (kap. 2) nechává volbu na týmu: Copy job (log přes `nb_bronze_run_log`) nebo notebook.
+# # Standard Bronze (kap. 2) nechává volbu na týmu: Copy job (log přes `nb_bronze_run_log`) nebo notebook.
 # Notebook čte po dávkách přes `pyodbc` s tokenem Entra, žádné heslo v kódu. Velké tabulky po částech podle času
 # (`time_filter`). Čas se ve zdroji převádí přes `TRY_CONVERT(datetime2, …)`, protože v Azure SQL bývá uložený
 # jako text (`nvarchar`) a obyčejné porovnání by porovnávalo řetězce.
@@ -724,15 +716,12 @@ def ingest_sql(run: tuple, source: str, server: str, database: str, schema: str,
 # MARKDOWN ********************
 
 # ## Silver: čtení z Bronze, časy, klíče, pseudonymizace, DQ, SCD2 a zápis
-#
-# Kostra podle standardu Silver V2 guildy Silver (kapitoly v závorkách), `standards/silver.md` a
+# # Kostra podle standardu Silver V2 guildy Silver (kapitoly v závorkách), `standards/silver.md` a
 # `standards/governance.md`. Silver čte jen dokončené dávky Bronze, převádí čas jen jednou (zóna zdroje je
 # v `meta.sources`), DQ kontroluje původní hodnoty před pseudonymizací a zapisuje přes MERGE nebo celým
 # znovusestavením.
-#
-# Postup v notebooku tabulky:
-#
-# 1. `register_dq_rules` zapíše pravidla tabulky do `meta.dq_rule`, `read_bronze` načte Bronze a ověří běhy.
+# # Postup v notebooku tabulky:
+# # 1. `register_dq_rules` zapíše pravidla tabulky do `meta.dq_rule`, `read_bronze` načte Bronze a ověří běhy.
 # 2. `clean_text`, `flag_bool`, `flag_time`, `to_utc` a `keep_raw` vyčistí hodnoty a převedou časy.
 # 3. `apply_dq` nad původními hodnotami: výrazy z `meta.dq_rule` a příznaky z `flag_*`, reakce a karanténa.
 # 4. `pseudonymize` a `surrogate_key` vytvoří klíče, osobní sloupce se odstraní podle klasifikace.
@@ -1559,8 +1548,7 @@ def set_watermark(target_table: str, watermark: datetime | None, run_id: str) ->
 # MARKDOWN ********************
 
 # ## Export
-#
-# Volající notebook si funkce převezme jedním řádkem `common = globals()["common"]`.
+# # Volající notebook si funkce převezme jedním řádkem `common = globals()["common"]`.
 
 # CELL ********************
 
