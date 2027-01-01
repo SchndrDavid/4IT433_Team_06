@@ -43,8 +43,8 @@ z `dbo.bronze_*`, viz [Odchylky od standardu](#odchylky-od-standardu).
 | PID seznam zastávek | `nb_ingest_pid` | `bronze.pid_stops` | 2× | [PID](https://pid.cz/o-systemu/opendata/) |
 | Open-Meteo | `nb_ingest_openmeteo` | `bronze.openmeteo_hourly` | 1× | [Open-Meteo](https://open-meteo.com/en/licence) |
 | Nager.Date | `nb_ingest_nager` | `bronze.nager_holidays` | 1× | [Nager.Date](https://github.com/nager/Nager.Date/blob/main/LICENSE) |
-| ČSÚ | `nb_ingest_csu` (chybí URL) | `bronze.csu_accommodation` | 1× | [ČSÚ](https://csu.gov.cz/podminky_pro_vyuzivani_a_dalsi_zverejnovani_statistickych_udaju_csu) |
-| Městské části | `nb_ingest_praha` (chybí URL) | `bronze.praha_districts` | 1× | [opendata.praha.eu](https://opendata.praha.eu) |
+| ČSÚ | `nb_ingest_csu` | `bronze.csu_accommodation` | 1× | [ČSÚ](https://csu.gov.cz/podminky_pro_vyuzivani_a_dalsi_zverejnovani_statistickych_udaju_csu) |
+| Městské části | `nb_ingest_praha` | `bronze.praha_districts` | 1× | [opendata.praha.eu](https://opendata.praha.eu) |
 
 ## Sběr dat a kapacita
 
