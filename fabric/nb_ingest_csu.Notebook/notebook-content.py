@@ -12,21 +12,15 @@
 # MARKDOWN ********************
 
 # # nb_ingest_csu
-#
 # Návštěvnost hromadných ubytovacích zařízení po měsících (ČSÚ, CSV) do `bronze.csu_accommodation`. Bronze ukládá
 # všechna území, Prahu vybírá až Silver.
-#
 # **Kdy:** 1×. Pipeline `pl_bronze_jednorazove`.
-#
 # Zdroj je sada ČSÚ CRU02M (návštěvnost hromadných ubytovacích zařízení, měsíční časové řady od roku 2012, všechna
 # území): CSV v UTF-8 s čárkou.
-#
 # Soubor má sloupce `Rezidence` (název země) a `REZIDENCE` (kód země). Po převodu na malá písmena by se jmenovaly
 # stejně a Delta nerozlišuje velikost písmen, proto se kód ukládá jako `rezidence_id` (`CSV_COLUMNS`).
-#
 # Načítá ho `nb_bronze_load` spolu s ostatními zdroji pipeline v jednom běhu (jedna relace, šetření kapacity).
 # Jde spustit i samostatně. Logika ingestu je v `nb_common` (`ingest_files`, `ingest_api`), tady je jen zdroj.
-#
 # Žádné smyčky s čekáním. Po práci zastavte session.
 
 # PARAMETERS CELL ********************

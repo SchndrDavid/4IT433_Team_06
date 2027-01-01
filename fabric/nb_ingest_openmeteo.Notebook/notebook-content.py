@@ -12,16 +12,12 @@
 # MARKDOWN ********************
 
 # # nb_ingest_openmeteo
-#
 # Hodinové počasí pro Prahu z historického archivu Open-Meteo za 1. 1. – 1. 8. 2026 do `bronze.openmeteo_hourly`.
 # Parametr `timezone` se vynechává, časy pak přijdou v UTC. Pole `hourly` se rozbalí na řádky (Bronze kap. 5).
 # Ke každému řádku se přidá `latitude` a `longitude` z odpovědi, Silver je má v klíči.
-#
 # **Kdy:** 1×. Pipeline `pl_bronze_jednorazove`.
-#
 # Načítá ho `nb_bronze_load` spolu s ostatními zdroji pipeline v jednom běhu (jedna relace, šetření kapacity).
 # Jde spustit i samostatně. Logika ingestu je v `nb_common` (`ingest_files`, `ingest_api`), tady je jen zdroj.
-#
 # Žádné smyčky s čekáním. Po práci zastavte session.
 
 # PARAMETERS CELL ********************

@@ -12,16 +12,12 @@
 # MARKDOWN ********************
 
 # # nb_ingest_gtfs
-#
 # Jízdní řády PID (GTFS, ZIP): `bronze.gtfs_agency`, `bronze.gtfs_routes`, `bronze.gtfs_route_sub_agencies`,
 # `bronze.gtfs_stops`, se `_snapshot_date`. Ostatní soubory (`stop_times`, `trips`, `calendar`) se nenačítají,
 # ZIP zůstává ve `Files/raw/gtfs/<YYYY-MM-DD>/`. Hodnoty CSV jako text beze změny.
-#
 # **Kdy:** 2× (před a po 13. 12.), vždy ve stejný den jako seznam zastávek PID. Pipeline `pl_bronze_snimky`.
-#
 # Načítá ho `nb_bronze_load` spolu s ostatními zdroji pipeline v jednom běhu (jedna relace, šetření kapacity).
 # Jde spustit i samostatně. Logika ingestu je v `nb_common` (`ingest_files`, `ingest_api`), tady je jen zdroj.
-#
 # Žádné smyčky s čekáním. Po práci zastavte session.
 
 # PARAMETERS CELL ********************

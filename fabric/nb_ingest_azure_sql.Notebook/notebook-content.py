@@ -12,22 +12,18 @@
 # MARKDOWN ********************
 
 # # nb_ingest_azure_sql
-#
 # Azure SQL `sqdb4it433` (schéma `src`) notebookem do `bronze.<tabulka malými>`. Alternativa ke Copy jobu
 # (Bronze kap. 2, volba týmu). **Po tabulkách:** v `source_tables` jen tabulky, které chcete načíst. Čte po dávkách.
-#
 # **Kdy:** 2× (Bronze kap. 2.1). Velké tabulky (APP_EVENT, TICKET_SALE) jen v přiděleném termínu, po částech a každou
 # část jen jednou. Pipeline `pl_bronze_azure_sql` nebo ručně.
-#
 # **Po částech podle času:** `time_column` (např. `UPDATED_AT`), `time_from` (včetně) a `time_to` (bez), např. po měsících.
 # Čas se ve zdroji převádí přes `TRY_CONVERT(datetime2, …)`, protože v Azure SQL je uložený jako text (`nvarchar`).
 # `watermark_to` se počítá z `time_column` jako datum. 2. načtení: `time_from` = `watermark_to` mínus 3 dny, `time_to` prázdné.
-#
 # **Před prvním načtením velké tabulky** spusťte s `time_check = "true"`. Nic nenačte, jen vypíše, kolik řádků má čas
 # prázdný nebo v jiném formátu. Takové řádky by se do žádné části nedostaly. Pokud nějaké jsou, načtěte je jednou zvlášť
 # s prázdným `time_column` a `sql_where = TRY_CONVERT(datetime2, [UPDATED_AT]) IS NULL`.
-#
 # Logika je v `nb_common` (`ingest_sql`). Žádné smyčky s čekáním. Po práci zastavte session.
+
 
 # PARAMETERS CELL ********************
 

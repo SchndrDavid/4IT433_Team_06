@@ -12,17 +12,12 @@
 # MARKDOWN ********************
 
 # # nb_ingest_praha
-#
 # Hranice městských částí Prahy (GeoJSON z opendata.praha.eu) do `bronze.praha_districts`. Jeden řádek na městskou
 # část, `properties` a `geometry` zůstávají jako struktura (geometrie s různou hloubkou jako text JSON).
-#
 # **Kdy:** 1×. Pipeline `pl_bronze_jednorazove`.
-#
 # Po načtení má mít tabulka 57 řádků, jeden na městskou část.
-#
 # Načítá ho `nb_bronze_load` spolu s ostatními zdroji pipeline v jednom běhu (jedna relace, šetření kapacity).
 # Jde spustit i samostatně. Logika ingestu je v `nb_common` (`ingest_files`, `ingest_api`), tady je jen zdroj.
-#
 # Žádné smyčky s čekáním. Po práci zastavte session.
 
 # PARAMETERS CELL ********************

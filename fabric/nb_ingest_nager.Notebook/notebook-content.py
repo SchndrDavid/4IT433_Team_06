@@ -12,15 +12,11 @@
 # MARKDOWN ********************
 
 # # nb_ingest_nager
-#
 # Státní svátky CZ za roky 2026 a 2027 z Nager.Date do `bronze.nager_holidays`, oba roky v jednom běhu.
 # Každý rok má vlastní raw soubor (obě URL končí `/CZ`).
-#
 # **Kdy:** 1×. Pipeline `pl_bronze_jednorazove`.
-#
 # Načítá ho `nb_bronze_load` spolu s ostatními zdroji pipeline v jednom běhu (jedna relace, šetření kapacity).
 # Jde spustit i samostatně. Logika ingestu je v `nb_common` (`ingest_files`, `ingest_api`), tady je jen zdroj.
-#
 # Žádné smyčky s čekáním. Po práci zastavte session.
 
 # PARAMETERS CELL ********************
