@@ -25,7 +25,7 @@
 
 # # nb_silver – Bronze → Silver
 # 
-# Z každé tabulky `bronze_*` vytvoří `silver_*`. Celý Silver se při každém běhu přepočítá z Bronze (opakovaný běh = stejný výsledek).
+# Z každé tabulky `bronze.*` vytvoří `silver.*`. Celý Silver se při každém běhu přepočítá z Bronze (opakovaný běh = stejný výsledek).
 # 
 # Společné kroky pro všechny tabulky:
 # 1. **Názvy sloupců** – malá písmena a podtržítka (`PERSON_SK` → `person_sk`).
@@ -37,7 +37,7 @@
 #    * **ERROR** – nesmyslný řádek jde do `silver_dq_quarantine` a v Silver tabulce není.
 # 6. **Osobní údaje** – jména, adresy, data narození, čísla dokladů, e-maily a volné texty se do Silver nepřenášejí.
 # 
-# Výstupy: `silver_<tabulka>`, `silver_dq_quarantine`, `ops_dq_result` (počty porušení pravidel).
+# Výstupy: `silver.<tabulka>`, `silver_dq_quarantine`, `ops_dq_result` (počty porušení pravidel).
 
 
 # CELL ********************
@@ -79,7 +79,7 @@ def snake(name: str) -> str:
 
 def read_bronze(table: str):
     """Načte Bronze tabulku a vyčistí textové hodnoty."""
-    path = f"/lakehouse/default/Tables/dbo/bronze_{table}"
+    path = f"/lakehouse/default/Tables/dbo/bronze.{table}"
 
     df = con.execute(
         "SELECT * FROM delta_scan(?)", [path]
@@ -305,7 +305,7 @@ def finish(
         .select(*keep, "dq_flags")
     )
 
-    write_silver(f"silver_{table}", silver)
+    write_silver(f"silver.{table}", silver)
 
     quarantine = (
         df.filter(pl.col("__errors").list.len() > 0)
@@ -333,7 +333,7 @@ def finish(
         for rule, (_, severity) in rules.items()
     )
 
-    print(f"silver_{table:<28} {silver.height:>7} řádků")
+    print(f"silver.{table:<28} {silver.height:>7} řádků")
 
 
 print("Silver helper functions initialized.")
@@ -380,7 +380,7 @@ inspection = (
 
 # MARKDOWN ********************
 
-# ## silver_cestujici
+# ## silver.cestujici
 # Osobní údaje (jméno, datum narození, adresa, CRM ID, číslo dokladu) se nepřenášejí. Zůstává klíč `person_sk`,
 # státní příslušnost, typ dokladu, obec bydliště (z adresy) a rok narození (NULL, pokud je datum nepravděpodobné).
 
@@ -416,7 +416,7 @@ finish("cestujici", df, "person_sk",
 
 # MARKDOWN ********************
 
-# ## silver_revizor
+# ## silver.revizor
 # Osobní číslo zaměstnance se nepřenáší. `valid_to = NULL` znamená, že revizor je stále platný.
 
 # CELL ********************
@@ -441,9 +441,9 @@ finish("revizor", df, "inspector_sk",
 
 # MARKDOWN ********************
 
-# ## silver_prepravni_kontrola
+# ## silver.prepravni_kontrola
 # Datum + čas kontroly → `inspection_at`, `inspection_hour`. Druh dopravy sjednocený (`transport_mode`), původní
-# hodnota v `transport_mode_src`. `person_id` přejmenováno na `person_sk` (stejný klíč jako v `silver_cestujici`).
+# hodnota v `transport_mode_src`. `person_id` přejmenováno na `person_sk` (stejný klíč jako v `silver.cestujici`).
 
 # CELL ********************
 
@@ -488,7 +488,7 @@ finish("prepravni_kontrola", df, "inspection_case_sk",
 
 # MARKDOWN ********************
 
-# ## silver_pohledavka
+# ## silver.pohledavka
 # Doplněno `paid_success_amount` = součet úspěšných plateb.
 
 # CELL ********************
@@ -527,7 +527,7 @@ finish("pohledavka", df, "receivable_sk",
 
 # MARKDOWN ********************
 
-# ## silver_platba
+# ## silver.platba
 
 # CELL ********************
 
@@ -556,7 +556,7 @@ finish("platba", df, "payment_sk",
 
 # MARKDOWN ********************
 
-# ## silver_collection_vymahani
+# ## silver.collection_vymahani
 # Doplněno pořadí kroku `action_step` (1 upomínka → 2 předání → 3 soud → 4 exekuce).
 
 # CELL ********************
@@ -591,7 +591,7 @@ finish("collection_vymahani", df, "collection_action_sk",
 
 # MARKDOWN ********************
 
-# ## silver_claim_reklamace_pokuty
+# ## silver.claim_reklamace_pokuty
 # Časy s artefaktem `.999` ms se zaokrouhlí dolů na celé sekundy. Doplněna doba vyřízení `resolution_days`.
 
 # CELL ********************
@@ -629,7 +629,7 @@ finish("claim_reklamace_pokuty", df, "claim_sk",
 
 # MARKDOWN ********************
 
-# ## silver_refund
+# ## silver.refund
 
 # CELL ********************
 
@@ -659,7 +659,7 @@ finish("refund", df, "refund_sk",
 
 # MARKDOWN ********************
 
-# ## silver_podnet_cestujiciho
+# ## silver.podnet_cestujiciho
 # Jméno, příjmení, e-mail a text podnětu se nepřenášejí. Datum + čas incidentu → `incident_at`.
 # Druh dopravy sjednocený stejně jako u kontrol. `line_id` je normalizované číslo linky, `line_reported` / `stop_reported`
 # jsou původní texty od cestujícího.
@@ -724,7 +724,7 @@ write_deltalake(f"{onelake_path}/Tables/dbo/ops_dq_result", dq_df.to_arrow(),
 print("| Tabulka | Bronze | Úplné duplicity | Duplicitní klíč | Karanténa | Silver |")
 print("| --- | ---: | ---: | ---: | ---: | ---: |")
 for s in summary:
-    print(f"| `silver_{s['table']}` | {s['bronze']} | {s['exact_duplicates']} | {s['key_duplicates']} | "
+    print(f"| `silver.{s['table']}` | {s['bronze']} | {s['exact_duplicates']} | {s['key_duplicates']} | "
           f"{s['quarantine']} | {s['silver']} |")
 
 print("\n| Tabulka | Pravidlo | Závažnost | Porušení |")
